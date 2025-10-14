@@ -1,0 +1,7 @@
+.env
+.env.*
+server
+*.log
+.DS_Store
+bin/
+build/

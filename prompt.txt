@@ -1,0 +1,323 @@
+# 📘 **Finance Tracker API Documentation**
+
+---
+
+## 🧩 1. Overview
+
+**Name:** Finance Tracker API
+**Language:** Go (Golang)
+**Framework:** Echo / Fiber
+**Database:** PostgreSQL
+**Authentication:** JWT (JSON Web Tokens)
+**Hosting:** Docker container on Render / Railway / DigitalOcean
+
+### **Purpose**
+
+The Finance Tracker API provides a secure, scalable backend for the Android Finance Tracker app. It handles:
+
+* User authentication
+* Secure storage of financial transactions
+* Cloud syncing of user data
+* Analytics and report generation
+* Premium feature management
+
+---
+
+## 🏗️ 2. System Architecture
+
+```
+📱 Android App (React Native)
+     │
+     │  HTTP/JSON Requests
+     ▼
+🌐 Finance Tracker API (Go)
+     ├── Auth Module (JWT)
+     ├── Transactions Module
+     ├── Categories & Budgets
+     ├── Reports Module
+     └── Premium Validation
+     │
+     ▼
+🗄️ PostgreSQL Database
+     ├── users
+     ├── transactions
+     ├── categories
+     ├── goals
+     └── budgets
+```
+
+---
+
+## 🧠 3. Core Responsibilities
+
+| Function                | Description                                              |
+| ----------------------- | -------------------------------------------------------- |
+| **User Authentication** | Register, login, logout, and manage JWT sessions.        |
+| **Transaction Sync**    | Receive transactions from mobile app and store securely. |
+| **Analytics**           | Summarise spending by category, month, and trend.        |
+| **Goals & Budgets**     | Manage user savings goals and spending limits.           |
+| **Reports**             | Generate downloadable CSV/PDF reports.                   |
+| **Premium Management**  | Validate premium status and unlock features.             |
+
+---
+
+## 🗄️ 4. Database Schema (Simplified)
+
+### **users**
+
+| Field         | Type      | Description          |
+| ------------- | --------- | -------------------- |
+| id            | UUID      | Primary key          |
+| name          | VARCHAR   | User’s full name     |
+| email         | VARCHAR   | Unique email         |
+| password_hash | TEXT      | Hashed password      |
+| is_premium    | BOOLEAN   | Premium flag         |
+| created_at    | TIMESTAMP | Date of registration |
+
+### **transactions**
+
+| Field    | Type      | Description                 |
+| -------- | --------- | --------------------------- |
+| id       | UUID      | Primary key                 |
+| user_id  | UUID      | Foreign key → users.id      |
+| sender   | VARCHAR   | Source (M-PESA, Bank, etc.) |
+| amount   | NUMERIC   | Transaction amount          |
+| category | VARCHAR   | Expense category            |
+| type     | VARCHAR   | "income" or "expense"       |
+| date     | TIMESTAMP | Transaction date            |
+| message  | TEXT      | Original SMS snippet        |
+
+### **categories**
+
+| Field   | Type    | Description   |
+| ------- | ------- | ------------- |
+| id      | UUID    | Primary key   |
+| user_id | UUID    | Linked user   |
+| name    | VARCHAR | Category name |
+
+### **goals**
+
+| Field          | Type    | Description        |
+| -------------- | ------- | ------------------ |
+| id             | UUID    | Primary key        |
+| user_id        | UUID    | Linked user        |
+| title          | VARCHAR | Goal name          |
+| target_amount  | NUMERIC | Target goal amount |
+| current_amount | NUMERIC | Progress           |
+| deadline       | DATE    | Target date        |
+
+---
+
+## 🔐 5. Authentication
+
+* **JWT-based authentication** using `Authorization: Bearer <token>` header.
+* Tokens expire after 24 hours.
+* Passwords stored securely using bcrypt.
+
+### Endpoints:
+
+* `POST /auth/register`
+* `POST /auth/login`
+* `GET /auth/profile`
+
+---
+
+## 🔄 6. API Endpoints
+
+### **1. User Authentication**
+
+| Method | Endpoint         | Description                      |
+| ------ | ---------------- | -------------------------------- |
+| `POST` | `/auth/register` | Register new user                |
+| `POST` | `/auth/login`    | Authenticate user and return JWT |
+| `GET`  | `/auth/profile`  | Fetch user profile info          |
+
+---
+
+### **2. Transactions**
+
+| Method | Endpoint                     | Description                           |
+| ------ | ---------------------------- | ------------------------------------- |
+| `POST` | `/transactions`              | Sync new transactions from app        |
+| `GET`  | `/transactions`              | Get all user transactions             |
+| `GET`  | `/transactions/stats`        | Get monthly totals, income vs expense |
+| `PUT`  | `/transactions/:id/category` | Update transaction category           |
+
+---
+
+### **3. Categories**
+
+| Method | Endpoint      | Description         |
+| ------ | ------------- | ------------------- |
+| `GET`  | `/categories` | Get user categories |
+| `POST` | `/categories` | Add custom category |
+
+---
+
+### **4. Goals & Budgets**
+
+| Method | Endpoint   | Description                  |
+| ------ | ---------- | ---------------------------- |
+| `POST` | `/goals`   | Create new savings goal      |
+| `GET`  | `/goals`   | Fetch user goals             |
+| `POST` | `/budgets` | Create category-based budget |
+| `GET`  | `/budgets` | Get all budgets              |
+
+---
+
+### **5. Reports**
+
+| Method | Endpoint       | Description                 |
+| ------ | -------------- | --------------------------- |
+| `GET`  | `/reports/pdf` | Generate monthly PDF report |
+| `GET`  | `/reports/csv` | Export transactions as CSV  |
+
+---
+
+### **6. Premium Validation**
+
+| Method | Endpoint            | Description               |
+| ------ | ------------------- | ------------------------- |
+| `GET`  | `/premium/status`   | Check if user is premium  |
+| `POST` | `/premium/validate` | Validate subscription key |
+
+---
+
+## 🧰 7. Tech Stack & Libraries
+
+| Component          | Tool                            |
+| ------------------ | ------------------------------- |
+| Framework          | Go Fiber or Echo                |
+| ORM                | GORM                            |
+| Auth               | JWT (github.com/golang-jwt/jwt) |
+| DB                 | PostgreSQL                      |
+| PDF/CSV Generation | gofpdf / encoding/csv           |
+| Hashing            | bcrypt                          |
+| Config             | dotenv                          |
+| Testing            | Go test + Postman               |
+
+---
+
+## ⚙️ 8. Deployment Flow
+
+1. **Development:**
+
+   * Run locally with Docker Compose.
+   * Database + API in containers.
+
+2. **Staging:**
+
+   * Deploy to Render or Railway for testing.
+
+3. **Production:**
+
+   * Deploy with SSL (HTTPS).
+   * Enable rate limiting and CORS.
+
+---
+
+## 🧩 9. Example Request / Response
+
+### **POST /transactions**
+
+**Request**
+
+```json
+{
+  "sender": "M-PESA",
+  "amount": 2500,
+  "category": "Bills",
+  "type": "expense",
+  "date": "2025-10-14T09:00:00Z",
+  "message": "Sent Ksh 2500 to Kenya Power."
+}
+```
+
+**Response**
+
+```json
+{
+  "id": "6f32b891-21c3-4d17-a92c-3af10d2e3149",
+  "status": "saved"
+}
+```
+
+---
+
+## 🔒 10. Security Measures
+
+* HTTPS-only traffic.
+* JWT for user sessions.
+* Rate limiting per IP.
+* CORS restricted to `https://financetracker.app`.
+* Encrypted environment variables (API secrets, DB creds).
+
+---
+
+## 🧪 11. Testing & QA
+
+Use **Postman** or **Insomnia** collections to test each endpoint:
+
+1. Register → Login → Obtain JWT.
+2. Use token to hit `/transactions` and `/goals`.
+3. Validate analytics and report outputs.
+
+---
+
+# 💬 **Development Prompts for Codex / AI Assistant**
+
+Here’s how you can build the backend step-by-step:
+
+---
+
+### **Prompt 1 — Setup**
+
+*"Create a Go project named `finance-api` using Fiber. Add modules for `auth`, `transactions`, `categories`, `goals`, and `reports`. Initialise PostgreSQL with GORM. Set up folder structure for handlers, services, and models."*
+
+---
+
+### **Prompt 2 — Authentication**
+
+*"Implement user registration and login using bcrypt for password hashing and JWT for authentication. Include endpoints `/auth/register`, `/auth/login`, and `/auth/profile`. Store users in PostgreSQL."*
+
+---
+
+### **Prompt 3 — Transactions**
+
+*"Add endpoints `/transactions` (POST, GET) and `/transactions/stats`. Use GORM models for transactions linked to users. Support creating, listing, and aggregating transactions by category and month."*
+
+---
+
+### **Prompt 4 — Categories**
+
+*"Create `/categories` endpoints. Allow users to create custom categories and fetch their list. Each category is tied to a user ID in PostgreSQL."*
+
+---
+
+### **Prompt 5 — Goals & Budgets**
+
+*"Implement `/goals` and `/budgets` endpoints. Each goal includes title, target_amount, current_amount, and deadline. Add endpoints to fetch and update progress."*
+
+---
+
+### **Prompt 6 — Reports**
+
+*"Build `/reports/pdf` and `/reports/csv` endpoints. Use gofpdf to generate PDF summaries and Go’s CSV encoder for export. Each report should summarise monthly income, expenses, and category breakdowns."*
+
+---
+
+### **Prompt 7 — Verification**
+
+*"Verify all endpoints return correct HTTP status codes and JSON responses. Ensure JWT is required for all protected routes. Test the full flow: register → login → create transactions → get stats → export report."*
+
+---
+
+## ✅ Expected Outcome
+
+By following these prompts, you’ll have a fully functional **Finance Tracker API** that:
+
+* Authenticates users
+* Stores and retrieves transactions securely
+* Provides analytics and reports
+* Integrates seamlessly with the Android app via HTTP
+
